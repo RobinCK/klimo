@@ -154,6 +154,40 @@ test('battery saver: the external temperature is sent at most every 5 minutes un
   assert.equal(s.ha.calls.at(-1).data.value, 21.2);
 });
 
+test('an external temperature HA never shows («unknown», Aqara E1 via Zigbee2MQTT) goes out at once, is kept alive, and waits while the head is away', async () => {
+  const s = setup();
+  const ext = (v) =>
+    want('number.living_trv_external', { kind: 'number', value: v }, {
+      owner: { type: 'trv', id: 'd_trv', roomId: 'r_living' },
+      urgency: 'background',
+      confirm: { kind: 'none' },
+      minIntervalSec: 300,
+      deadband: 0.2,
+      refreshEverySec: 1800,
+    });
+  s.ha.set('number.living_trv_external', 'unknown', {}, { silent: true });
+  s.ha.deaf.add('number.living_trv_external');
+  const t0 = s.clock.now();
+  let out = await s.run([ext(19.8)]);
+  assert.equal(out.sent, 1, 'not queued: «unknown» is all HA will ever show');
+  assert.equal(s.row('number.living_trv_external').status, 'confirmed');
+  assert.equal(s.ha.calls.at(-1).data.value, 19.8);
+  s.clock.t = t0 + MIN;
+  out = await s.run([ext(19.9)]);
+  assert.equal(out.sent, 0, 'within the dead-band');
+  s.clock.t = t0 + 6 * MIN;
+  out = await s.run([ext(20.1)]);
+  assert.equal(out.sent, 1);
+  s.clock.t += 30 * MIN;
+  out = await s.run([ext(20.1)]);
+  assert.equal(out.sent, 1, 'the keep-alive goes out though HA still shows nothing');
+  assert.equal(s.ha.calls.at(-1).data.value, 20.1);
+  s.ha.set('number.living_trv_external', 'unavailable', {}, { silent: true });
+  s.clock.t += 30 * MIN;
+  out = await s.run([ext(20.1)]);
+  assert.equal(out.sent, 0, 'a head that is away gets no keep-alive');
+});
+
 test('an automation switching the pump off twice within 30 min makes Klimo back off for 10 min', async () => {
   const s = setup();
   const conflicts = [];

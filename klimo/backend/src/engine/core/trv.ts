@@ -258,6 +258,9 @@ export function trvActuation(
       const value = round1(x.t);
       const saver = cfg.batterySaver;
       const immediate = externalSent === null || Math.abs(value - externalSent) >= EXTERNAL_IMMEDIATE_DELTA_C || !saver.enabled;
+      // Zigbee2MQTT never reports some heads' input back (Aqara E1): the entity stays «unknown», so the value
+      // goes out without waiting to read it — waiting for it to show, Klimo never sent the room's temperature
+      const writeOnly = entities[sib.externalTemp]?.state === 'unknown';
       desired.push(
         actuator(
           sib.externalTemp,
@@ -266,7 +269,7 @@ export function trvActuation(
           {
             ...ack,
             urgency: immediate ? 'normal' : 'background',
-            confirm: { kind: 'number_equals', tolerance: 0.05 },
+            confirm: writeOnly ? { kind: 'none' } : { kind: 'number_equals', tolerance: 0.05 },
             minIntervalSec: immediate ? 0 : saver.minIntervalMin * 60,
             deadband: saver.enabled ? saver.minDeltaC : 0.05,
             refreshEverySec: saver.keepAliveMin * 60,

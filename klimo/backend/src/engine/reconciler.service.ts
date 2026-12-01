@@ -455,7 +455,8 @@ export class ReconcilerService {
         if (d.refreshEverySec !== null && r.commandedAt !== null) {
           const due = r.commandedAt + d.refreshEverySec * SEC;
           const allowed = !ctx.dryRun || d.owner.type === 'watchdog';
-          const reachable = !d.entityId || (!!obs && obs.available);
+          // a value that cannot be read back may sit on an entity that never shows one («unknown»)
+          const reachable = !d.entityId || (!!obs && (obs.available || (!readable(d.value, d.confirm) && obs.state === 'unknown')));
           if (now >= due && allowed && reachable) send(r.attempts, 'confirmed');
           else later(now >= due ? now + 10 * SEC : due);
         }

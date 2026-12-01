@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.46
+
+- **Aqara E1 heads get the room temperature.** Zigbee2MQTT writes the room temperature into an E1 but never
+  reports it back, so Home Assistant shows that input as «unknown» for good. Klimo took «unknown» for a
+  head that is away and held the value until the head came back — which never happened: the E1 heads
+  never got the room temperature and regulated on their own sensor by the radiator (one read 25.9° in a
+  room at 22.9°, another 12.4° in a room at 20.4°), opening and closing by that reading whenever the room
+  was not asking. Now a value that cannot be read back goes out without waiting, with the battery saver
+  and the 30-minute keep-alive; a head that is really offline still waits for its return.
+
 ## 0.2.45
 
 - **A locked head no longer sets the room's target by itself.** Klimo took any setpoint a head reported

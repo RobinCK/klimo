@@ -228,7 +228,9 @@ control method is chosen per room:
   (on an Aqara E1 the switch is called simply *sensor*). Without that switch the valve keeps
   regulating on its own sensor beside the hot radiator and closes before the room is warm.
 - Every command is confirmed against what the valve reports: no answer in 2 min → retry, up to 3 times,
-  then a warning, then a quiet retry every 15 min.
+  then a warning, then a quiet retry every 15 min. The room temperature sent into a valve that never
+  reports it back (on an Aqara E1 Zigbee2MQTT leaves that input «unknown») counts as delivered once Home
+  Assistant takes it.
 - **Save the battery**: the room temperature is sent at most every 5 min and only on a change of 0.2° or
   more (at once for 1°), with a keep-alive every 30 min.
 - **If a valve is turned by hand**: keep it until the next schedule slot, revert it after a minute, or

@@ -56,6 +56,21 @@ test('external strategy, latch ON: the head opened fully, external temperature a
   assert.deepEqual(state.why.find((r) => r.code === 'why.trvs_open').params, { n: 2, total: 2 });
 });
 
+test('a head that never shows its external input (Aqara E1 via Zigbee2MQTT) is sent the room temperature without waiting to read it back', () => {
+  const { cfg, inputs, memory } = heatRoom(19.8);
+  const extOf = (state) => {
+    inputs.entities['number.d_trv1_external'] = h.snap('number.d_trv1_external', state, { at: NOW });
+    return h.tick(cfg, inputs, memory).fin.desired.find((x) => x.key === 'number.d_trv1_external');
+  };
+  const unknown = extOf('unknown');
+  assert.deepEqual(unknown.value, { kind: 'number', value: 19.8 });
+  assert.deepEqual(unknown.confirm, { kind: 'none' });
+  assert.equal(unknown.refreshEverySec, 1800);
+  // one that reports it back is confirmed by what it shows; one that is away waits for its return
+  assert.deepEqual(extOf('19.0').confirm, { kind: 'number_equals', tolerance: 0.05 });
+  assert.deepEqual(extOf('unavailable').confirm, { kind: 'number_equals', tolerance: 0.05 });
+});
+
 test('the head stays open at t = 20.0 with the latch ON, and closes to 19.5 once satisfied', () => {
   const { cfg, inputs, memory } = heatRoom(20.0);
   memory.rooms.r_living.heat = { on: true, since: NOW - 20 * h.MIN };
